@@ -208,7 +208,7 @@ class CharacterMatrix(collections.OrderedDict):
         return res
 
     def to_phylip(self) -> str:
-        """Convert to phylip format"""
+        """Convert to PHYLIP format, rejecting taxon names that map to the same identifier."""
         def phylip_name(s):
             res = ''
             for c in s:
@@ -226,12 +226,19 @@ class CharacterMatrix(collections.OrderedDict):
             raise ValueError('Gap symbol - used as state symbol')  # pragma: no cover
 
         res = [f"    {len(self.taxa)}   {len(self.characters)}"]
+        names = {}
         for taxon, states in self.items():
+            name = phylip_name(taxon)
+            if name in names:
+                raise ValueError(
+                    f'Taxa {names[name]!r} and {taxon!r} have the same PHYLIP identifier '
+                    f'{name.rstrip()!r}.')
+            names[name] = taxon
             seq = ''
             for state in states.values():
                 assert isinstance(state, str) or state is None
                 seq += '?' if state is None else ('-' if state == GAP else state)
-            res.append(f'{phylip_name(taxon)}{seq}')
+            res.append(f'{name}{seq}')
         return '\n'.join(res)
 
     def to_fasta(self) -> str:

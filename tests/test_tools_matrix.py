@@ -104,6 +104,23 @@ def test_from_characters(row, drop_spec):
     assert not m.characters
 
 
+@pytest.mark.parametrize('first,second', [
+    ('NorthAmericanEast', 'NorthAmericanWest'),
+    ('Taxon:1', 'Taxon1'),
+])
+def test_to_phylip_rejects_colliding_taxon_names(first, second):
+    matrix = CharacterMatrix.from_fasta(f'> {first}\nAC\n> {second}\nGT')
+    with pytest.raises(ValueError, match='same PHYLIP identifier') as exc:
+        matrix.to_phylip()
+    assert first in str(exc.value)
+    assert second in str(exc.value)
+
+
+def test_to_phylip_preserves_distinct_taxon_names():
+    matrix = CharacterMatrix.from_fasta('> NorthAmericanEast\nAC\n> Taxon1\nGT')
+    assert matrix.to_phylip().splitlines() == ['    2   2', 'NorthAmeriAC', 'Taxon1    GT']
+
+
 def test_CharacterMatrix_from_fasta():
     with pytest.raises(AssertionError):
         CharacterMatrix.from_fasta('> t1\nABB\n> t2\nAB')
